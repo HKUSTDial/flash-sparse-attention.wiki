@@ -35,7 +35,7 @@ $$
 \delta = \exp(\tau(v\Delta) \times A)
 $$
 
-Here, \\(\Delta\\) acts as a learnable sampling weight matrix, similar to a forget gate that controls attention to current versus historical information. Larger \\(\Delta\\) values reset the state to focus on current input, while smaller values maintain historical context. The parameter \\(A\\) provides fine-grained selective control, and the non-negative function \\(\tau(\cdot)\\) ensures that weights emphasize rather than suppress attention signals.
+Here, $\Delta$ acts as a learnable sampling weight matrix, similar to a forget gate that controls attention to current versus historical information. Larger $\Delta$ values reset the state to focus on the current input, while smaller values maintain historical context. The parameter $A$ provides fine-grained selective control, and the non-negative function $\tau(\cdot)$ ensures that weights emphasize rather than suppress attention signals.
 
 **Mask Combination with Causal Constraints:**
 The dynamic weights are then combined with causal masking to create the final attention mask:
@@ -44,7 +44,7 @@ $$
 m_t = f(\text{top}_w(\delta + m_c^t))
 $$
 
-This operation respects autoregressive properties while enabling content-aware selection. The top-w operation retains only the most relevant positions based on combined scores, while the sparsification function \\(f(\cdot)\\) ensures non-selected positions are masked with \\(-\infty\\) values. This creates a unique mask structure for each attention head, enabling diverse attention patterns across different representational subspaces.
+This operation respects autoregressive properties while enabling content-aware selection. The top-w operation retains only the most relevant positions based on combined scores, while the sparsification function $f(\cdot)$ ensures non-selected positions are masked with $-\infty$ values. This creates a unique mask structure for each attention head, enabling diverse attention patterns across different representational subspaces.
 
 ## Efficient Sparse Attention Computation
 
@@ -54,13 +54,13 @@ $$
 o_t = \text{softmax}\left(\frac{q_t k^\top}{\sqrt{d_h}} \circ m_t\right) v
 $$
 
-The critical insight enabling computational efficiency is that when mask values are \\(-\infty\\), the corresponding attention weights become exactly zero after softmax. This mathematical property allows the system to completely skip computations for masked positions during both forward and backward passes, providing genuine computational savings rather than just memory optimizations.
+The critical insight enabling computational efficiency is that when mask values are $-\infty$, the corresponding attention weights become exactly zero after softmax. This mathematical property allows the system to completely skip computations for masked positions during both forward and backward passes, providing genuine computational savings rather than just memory optimizations.
 
 **Theoretical Guarantees for Safe Computation Skipping:**
 DMA provides rigorous theoretical proof that skipping masked computations is mathematically exact and training-safe:
 
-- **Forward Pass Safety:** When \\(m_{n_h,j} = -\infty\\), the attention weight \\(a_{n_h,j} = 0\\) regardless of the QK computation result, so these calculations can be safely omitted.
-- **Backward Pass Safety:** For masked positions, gradients are also exactly zero: \\(\frac{\partial a_{n_h,j}}{\partial q_{n_h}} = 0\\) and \\(\frac{\partial a_{n_h,j}}{\partial k_{n_h,j}} = 0\\), ensuring that gradient flow remains intact for unmasked positions while correctly providing zero gradients for masked ones.
+- **Forward Pass Safety:** When $m_{n_h,j} = -\infty$, the attention weight $a_{n_h,j} = 0$ regardless of the QK computation result, so these calculations can be safely omitted.
+- **Backward Pass Safety:** For masked positions, gradients are also exactly zero: $\frac{\partial a_{n_h,j}}{\partial q_{n_h}} = 0$ and $\frac{\partial a_{n_h,j}}{\partial k_{n_h,j}} = 0$, ensuring that gradient flow remains intact for unmasked positions while correctly providing zero gradients for masked ones.
 
 This differentiability guarantee enables end-to-end learning of optimal sparse patterns without the gradient issues that plague many other sparse attention methods.
 
@@ -71,7 +71,7 @@ Our evaluation demonstrates DMA's effectiveness across multiple critical dimensi
 ![image/png](https://cdn-uploads.huggingface.co/production/uploads/673ab3647afcea17eb4378fd/B7Sx3rq7GR7NDdc1fM1Mg.png)
 
 **Scaling Law Performance:**
-In comprehensive scaling experiments from 80M to 1.7B parameters on the SmolLMCorpus dataset, DMA consistently achieves the best perplexity performance compared to Multi-Head Attention (MHA), Sliding Window Attention (SWA), Multi-Head Latent Attention (MLA), and Native Sparse Attention (NSA). This superior performance stems from DMA's ability to adaptively focus on key information in input sequences, effectively avoiding the "lost in middle" problem that affects other attention mechanisms.
+In comprehensive scaling experiments from 80M to 1.7B parameters on the SmolLMCorpus dataset, DMA consistently achieves the best perplexity performance compared to Multi-Head Attention (MHA), Sliding Window Attention (SWA), Multi-Head Latent Attention (MLA), and Native Sparse Attention (NSA). This superior performance stems from DMA's ability to adaptively focus on key information in input sequences, effectively avoiding the "lost in the middle" problem that affects other attention mechanisms.
 
 ![image/png](https://cdn-uploads.huggingface.co/production/uploads/673ab3647afcea17eb4378fd/TBzsCIpMfdKr7qlpliL4h.png)
 
@@ -124,7 +124,7 @@ DMA uses identical sparsification strategies during both training and inference 
 The innovative dual-sparsity design combines content-based relevance detection with positional context understanding, enabling truly adaptive attention patterns rather than static sparse structures. This allows the model to capture both the semantic relationships inherent in language (content sparsity) and the positional dependencies crucial for tasks like copying and sequential reasoning (position sparsity).
 
 **Hardware-Optimized Implementation:**
-Our specialized computational kernels effectively handle sparse mask regions at the hardware level, translating theoretical efficiency gains into practical speedups. The block-wise computation strategy combines FlashAttention's efficient memory access patterns with DMA's content sparsity, reducing total FLOPs from \\(O(n^2d_h)\\) to \\(O(nwd_h)\\) while fully utilizing GPU Tensor Core capabilities.
+Our specialized computational kernels effectively handle sparse mask regions at the hardware level, translating theoretical efficiency gains into practical speedups. The block-wise computation strategy combines FlashAttention's efficient memory access patterns with DMA's content sparsity, reducing total FLOPs from $O(n^2d_h)$ to $O(nwd_h)$ while fully utilizing GPU Tensor Core capabilities.
 
 **Gradient Flow Integrity:**
 Unlike methods with non-differentiable components that create discontinuities in the computational graph, DMA maintains complete differentiability. This ensures that gradient flow remains intact, enabling effective end-to-end learning of optimal attention sparsity patterns.
